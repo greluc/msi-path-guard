@@ -1,0 +1,120 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<!-- SPDX-FileCopyrightText: 2026 the P4KX contributors -->
+<Include xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <?ifndef PathGuardComponent?>
+    <?define PathGuardComponent = "Application"?>
+  <?endif?>
+  <?ifndef PathGuardDirectory?>
+    <?define PathGuardDirectory = "APPLICATIONFOLDER"?>
+  <?endif?>
+
+  <?define PathGuardState = "$$$(PathGuardComponent)"?>
+  <?define PathGuardAffected = "($(PathGuardState) = 2 OR $(PathGuardState) = 3)"?>
+  <?define PathGuardEligible = "NOT UPGRADINGPRODUCTCODE AND NOT WIX_DOWNGRADE_DETECTED"?>
+  <?define PathGuardBound = 'PathGuardCapturedBinding AND PathGuardCapturedBinding <> "unbound"'?>
+  <?define PathGuardMutate = "$(PathGuardEligible) AND $(PathGuardBound) AND $(PathGuardAffected)"?>
+  <?define PathGuardIdentity = '"[ProductCode]" "[PathGuardPackageCode]"'?>
+  <?define PathGuardInvocation = '$(PathGuardIdentity) "[PathGuardCapturedBinding]"'?>
+
+  <Binary Id="PathGuardHelper" SourceFile="$(PathGuardHelper)" />
+  <Property Id="PathGuardPackageCode" Value="UNSTAMPED" />
+  <Property Id="PathGuardCapturedBinding" Value="unbound" Hidden="yes" />
+  <Property Id="PATHGUARD_BINDING" Value="unbound" Hidden="yes">
+    <RegistrySearch Id="PathGuardInvocationBinding" Root="HKCU"
+        Key="Software\$(PathGuardInstallerId)-Installer\PathOwnership\Invocation" Name="Binding"
+        Type="raw" Bitness="always64" />
+  </Property>
+
+  <CustomAction Id="PathGuardClearCapturedBinding" Property="PathGuardCapturedBinding" Value="unbound" />
+  <CustomAction Id="PathGuardClearUpgradeDetected" Property="WIX_UPGRADE_DETECTED" Value="" />
+  <CustomAction Id="PathGuardClearDowngradeDetected" Property="WIX_DOWNGRADE_DETECTED" Value="" />
+  <CustomAction Id="PathGuardReserve" BinaryRef="PathGuardHelper" Execute="immediate"
+      Impersonate="yes" Return="check" HideTarget="yes"
+      ExeCommand="reserve $(PathGuardIdentity)" />
+  <CustomAction Id="PathGuardResetBindingSearch" Property="PATHGUARD_BINDING" Value="unbound" />
+  <CustomAction Id="PathGuardCaptureBinding" Property="PathGuardCapturedBinding" Value="[PATHGUARD_BINDING]" />
+  <CustomAction Id="PathGuardClearBindingSearch" Property="PATHGUARD_BINDING" Value="unbound" />
+  <CustomAction Id="PathGuardRequireRollback" Error="PATH ownership requires Windows Installer rollback." />
+  <CustomAction Id="PathGuardRequireBinding" Error="PATH invocation binding was not captured." />
+  <CustomAction Id="PathGuardSealEnsure" BinaryRef="PathGuardHelper" Execute="immediate"
+      Impersonate="yes" Return="check" HideTarget="yes"
+      ExeCommand="seal ensure $(PathGuardInvocation) &quot;[WIX_UPGRADE_DETECTED]&quot; &quot;[$(PathGuardDirectory)].&quot;" />
+  <CustomAction Id="PathGuardSealRemove" BinaryRef="PathGuardHelper" Execute="immediate"
+      Impersonate="yes" Return="check" HideTarget="yes"
+      ExeCommand="seal remove $(PathGuardInvocation)" />
+  <CustomAction Id="PathGuardCancelNoop" BinaryRef="PathGuardHelper" Execute="immediate"
+      Impersonate="yes" Return="check" HideTarget="yes"
+      ExeCommand="cancel-reserved $(PathGuardInvocation)" />
+  <CustomAction Id="PathGuardNotifyRollback" BinaryRef="PathGuardHelper" Execute="rollback"
+      Impersonate="yes" Return="ignore" HideTarget="yes" ExeCommand="notify" />
+  <CustomAction Id="PathGuardRollback" BinaryRef="PathGuardHelper" Execute="rollback"
+      Impersonate="yes" Return="check" HideTarget="yes"
+      ExeCommand="rollback $(PathGuardInvocation)" />
+  <CustomAction Id="PathGuardPrepare" BinaryRef="PathGuardHelper" Execute="deferred"
+      Impersonate="yes" Return="check" HideTarget="yes"
+      ExeCommand="prepare $(PathGuardInvocation)" />
+  <CustomAction Id="PathGuardApply" BinaryRef="PathGuardHelper" Execute="deferred"
+      Impersonate="yes" Return="check" HideTarget="yes"
+      ExeCommand="apply $(PathGuardInvocation)" />
+  <CustomAction Id="PathGuardCommit" BinaryRef="PathGuardHelper" Execute="commit"
+      Impersonate="yes" Return="check" HideTarget="yes"
+      ExeCommand="commit $(PathGuardInvocation)" />
+  <CustomAction Id="PathGuardNotifyCommit" BinaryRef="PathGuardHelper" Execute="commit"
+      Impersonate="yes" Return="ignore" HideTarget="yes" ExeCommand="notify" />
+  <CustomAction Id="PathGuardErrorCleanup" BinaryRef="PathGuardHelper" Execute="immediate"
+      Impersonate="yes" Return="check" HideTarget="yes"
+      ExeCommand="rollback $(PathGuardInvocation)" />
+  <CustomAction Id="PathGuardCancelCleanup" BinaryRef="PathGuardHelper" Execute="immediate"
+      Impersonate="yes" Return="check" HideTarget="yes"
+      ExeCommand="rollback $(PathGuardInvocation)" />
+
+  <InstallUISequence>
+    <AppSearch Suppress="yes" />
+    <FindRelatedProducts Suppress="yes" />
+  </InstallUISequence>
+  <InstallExecuteSequence>
+    <Custom Action="PathGuardClearCapturedBinding" Sequence="1"
+        Condition="NOT UPGRADINGPRODUCTCODE" />
+    <Custom Action="PathGuardClearUpgradeDetected" Sequence="20"
+        Condition="NOT UPGRADINGPRODUCTCODE" />
+    <Custom Action="PathGuardClearDowngradeDetected" Sequence="21"
+        Condition="NOT UPGRADINGPRODUCTCODE" />
+    <FindRelatedProducts Sequence="25" />
+    <Custom Action="PathGuardReserve" Sequence="200"
+        Condition="$(PathGuardEligible)" />
+    <Custom Action="PathGuardResetBindingSearch" Sequence="300"
+        Condition="$(PathGuardEligible)" />
+    <AppSearch Sequence="400" Condition="$(PathGuardEligible)" />
+    <Custom Action="PathGuardCaptureBinding" Sequence="410"
+        Condition="$(PathGuardEligible)" />
+    <Custom Action="PathGuardClearBindingSearch" Sequence="420"
+        Condition="$(PathGuardEligible)" />
+    <Custom Action="PathGuardRequireRollback" Sequence="1410"
+        Condition="$(PathGuardEligible) AND $(PathGuardAffected) AND RollbackDisabled" />
+    <Custom Action="PathGuardRequireBinding" Sequence="1411"
+        Condition="$(PathGuardEligible) AND (NOT PathGuardCapturedBinding OR PathGuardCapturedBinding = &quot;unbound&quot;)" />
+    <Custom Action="PathGuardSealEnsure" Sequence="1420"
+        Condition="$(PathGuardEligible) AND $(PathGuardBound) AND $(PathGuardState) = 3" />
+    <Custom Action="PathGuardSealRemove" Sequence="1421"
+        Condition="$(PathGuardEligible) AND $(PathGuardBound) AND $(PathGuardState) = 2" />
+    <Custom Action="PathGuardCancelNoop" Sequence="1430"
+        Condition="$(PathGuardEligible) AND $(PathGuardBound) AND NOT $(PathGuardAffected)" />
+    <!-- Rollback runs in reverse order, so notify after restoring PATH. -->
+    <Custom Action="PathGuardNotifyRollback" Sequence="1529"
+        Condition="$(PathGuardMutate)" />
+    <Custom Action="PathGuardRollback" Sequence="1530"
+        Condition="$(PathGuardMutate)" />
+    <Custom Action="PathGuardPrepare" Sequence="6410"
+        Condition="$(PathGuardMutate)" />
+    <Custom Action="PathGuardApply" Sequence="6420"
+        Condition="$(PathGuardMutate)" />
+    <Custom Action="PathGuardCommit" Sequence="6430"
+        Condition="$(PathGuardMutate)" />
+    <Custom Action="PathGuardNotifyCommit" Sequence="6440"
+        Condition="$(PathGuardMutate)" />
+    <Custom Action="PathGuardErrorCleanup" OnExit="error"
+        Condition="NOT UPGRADINGPRODUCTCODE AND $(PathGuardBound)" />
+    <Custom Action="PathGuardCancelCleanup" OnExit="cancel"
+        Condition="NOT UPGRADINGPRODUCTCODE AND $(PathGuardBound)" />
+  </InstallExecuteSequence>
+</Include>
