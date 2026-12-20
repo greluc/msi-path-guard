@@ -1,0 +1,36 @@
+name: Commit gates
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  dco:
+    name: DCO sign-off
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check sign-offs against commit authors
+        shell: pwsh
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          $commits = git rev-list --no-merges "$env:BASE_SHA..$env:HEAD_SHA"
+          if ($LASTEXITCODE) { throw 'Cannot list the pull request commits.' }
+          foreach ($commit in $commits) {
+              $author = git show -s --format='%an <%ae>' $commit
+              if ($LASTEXITCODE) { throw "Cannot read the author of $commit." }
+              $trailers = git show -s --format='%(trailers:key=Signed-off-by,valueonly=true)' $commit
+              if ($LASTEXITCODE -or $author -notin $trailers) {
+                  throw "Missing or mismatched DCO sign-off on $commit."
+              }
+          }
