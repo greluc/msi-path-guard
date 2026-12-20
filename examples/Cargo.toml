@@ -1,0 +1,18 @@
+[package]
+name = "path-helper"
+description = "Per-user MSI custom action for the example product"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "path-helper"
+path = "path-helper.rs"
+
+[dependencies]
+msi-path-guard = { path = ".." }
+
+[lints]
+workspace = true

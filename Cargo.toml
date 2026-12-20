@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["xtask"]
+members = ["examples", "xtask"]
 
 [workspace.package]
 version = "0.1.0"
@@ -53,7 +53,16 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-publish.workspace = true
+publish = ["crates-io"]
+readme = "README.md"
+autoexamples = false
+keywords = ["windows", "msi", "installer", "wix", "path"]
+categories = ["os::windows-apis"]
+include = ["/src/**/*.rs", "/README.md", "/LICENSE-APACHE", "/LICENSE-MIT"]
+
+[package.metadata.docs.rs]
+default-target = "x86_64-pc-windows-msvc"
+targets = ["x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"]
 
 [features]
 native-fixtures = []
