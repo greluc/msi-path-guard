@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/greluc/msi-path-guard/security/policy
+    about: Read the private reporting instructions before sharing sensitive details.
+  - name: WiX integration guide
+    url: https://github.com/greluc/msi-path-guard/blob/main/wix/README.md
+    about: Check the package setup, custom actions and example build.

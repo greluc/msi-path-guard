@@ -1,0 +1,60 @@
+name: Bug report
+description: Report unexpected behaviour in the Rust helper or installer integration.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a suspected vulnerability, follow the [security policy](https://github.com/greluc/msi-path-guard/security/policy).
+        Use invented paths. Omit real PATH values, full logs, Registry exports and invocation bindings.
+  - type: input
+    id: version
+    attributes:
+      label: Helper version or commit
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system, CPU and tools
+      description: Include Windows, Rust and WiX versions where relevant.
+      placeholder: Windows 11, ARM64, WiX 7
+    validations:
+      required: true
+  - type: dropdown
+    id: operation
+    attributes:
+      label: Affected operation
+      multiple: true
+      options:
+        - Build or package authoring
+        - Install
+        - Repair
+        - Upgrade
+        - Rollback
+        - Uninstall
+        - Environment notification
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Describe the initial state, action sequence and any intervening edits with synthetic data.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include the exit status and a sanitised error message where possible.
+    validations:
+      required: true
