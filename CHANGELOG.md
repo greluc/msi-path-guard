@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 – 2026-12-25
+
+### Added
+
+- Support installers with dialogs. Define `PathGuardDialogs` before including
+  `path-guard.wxi`. Packages without the definition keep their MSI tables and
+  need no change.
+- Provide `InstallerId::proposal_key` and the helper commands `propose` and
+  `reserve-proposed`, which such installers use.
+
 ## 0.1.0 – 2026-12-20
 
 ### Added
