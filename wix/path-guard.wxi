@@ -8,6 +8,13 @@
     <?define PathGuardDirectory = "APPLICATIONFOLDER"?>
   <?endif?>
 
+  <?ifdef PathGuardDialogs?>
+    <!-- Windows Installer repeats no search of the UI sequence, which therefore proposes a binding. -->
+    <?define PathGuardUnproposed = " AND NOT PATHGUARD_DIALOG_BINDING"?>
+  <?else?>
+    <?define PathGuardUnproposed = ""?>
+  <?endif?>
+
   <?define PathGuardState = "$$$(PathGuardComponent)"?>
   <?define PathGuardAffected = "($(PathGuardState) = 2 OR $(PathGuardState) = 3)"?>
   <?define PathGuardEligible = "NOT UPGRADINGPRODUCTCODE AND NOT WIX_DOWNGRADE_DETECTED"?>
@@ -68,27 +75,67 @@
       Impersonate="yes" Return="check" HideTarget="yes"
       ExeCommand="rollback $(PathGuardInvocation)" />
 
-  <InstallUISequence>
-    <AppSearch Suppress="yes" />
-    <FindRelatedProducts Suppress="yes" />
-  </InstallUISequence>
+  <?ifdef PathGuardDialogs?>
+    <Property Id="PATHGUARD_PROPOSAL" Value="unbound" Hidden="yes">
+      <RegistrySearch Id="PathGuardProposedBinding" Root="HKCU"
+          Key="Software\$(PathGuardInstallerId)-Installer\PathOwnership\Proposal" Name="Binding"
+          Type="raw" Bitness="always64" />
+    </Property>
+    <Property Id="PATHGUARD_DIALOG_BINDING" Hidden="yes" Secure="yes" />
+    <CustomAction Id="PathGuardClearDialogBinding" Property="PATHGUARD_DIALOG_BINDING" Value="unbound" />
+    <CustomAction Id="PathGuardPropose" BinaryRef="PathGuardHelper" Execute="immediate"
+        Impersonate="yes" Return="check" HideTarget="yes"
+        ExeCommand="propose $(PathGuardIdentity)" />
+    <CustomAction Id="PathGuardResetProposalSearch" Property="PATHGUARD_PROPOSAL" Value="unbound" />
+    <CustomAction Id="PathGuardCaptureProposal" Property="PATHGUARD_DIALOG_BINDING"
+        Value="[PATHGUARD_PROPOSAL]" />
+    <CustomAction Id="PathGuardReserveProposed" BinaryRef="PathGuardHelper" Execute="immediate"
+        Impersonate="yes" Return="check" HideTarget="yes"
+        ExeCommand="reserve-proposed $(PathGuardIdentity) &quot;[PATHGUARD_DIALOG_BINDING]&quot;" />
+    <CustomAction Id="PathGuardAdoptProposal" Property="PathGuardCapturedBinding"
+        Value="[PATHGUARD_DIALOG_BINDING]" />
+
+    <InstallUISequence>
+      <Custom Action="PathGuardClearDialogBinding" Sequence="1" />
+      <Custom Action="PathGuardClearUpgradeDetected" Sequence="20" />
+      <Custom Action="PathGuardClearDowngradeDetected" Sequence="21" />
+      <FindRelatedProducts Sequence="25" />
+      <Custom Action="PathGuardPropose" Sequence="200" Condition="$(PathGuardEligible)" />
+      <Custom Action="PathGuardResetProposalSearch" Sequence="300"
+          Condition="$(PathGuardEligible)" />
+      <AppSearch Sequence="400" Condition="$(PathGuardEligible)" />
+      <Custom Action="PathGuardCaptureProposal" Sequence="410"
+          Condition="$(PathGuardEligible)" />
+    </InstallUISequence>
+  <?else?>
+    <InstallUISequence>
+      <AppSearch Suppress="yes" />
+      <FindRelatedProducts Suppress="yes" />
+    </InstallUISequence>
+  <?endif?>
   <InstallExecuteSequence>
     <Custom Action="PathGuardClearCapturedBinding" Sequence="1"
         Condition="NOT UPGRADINGPRODUCTCODE" />
     <Custom Action="PathGuardClearUpgradeDetected" Sequence="20"
-        Condition="NOT UPGRADINGPRODUCTCODE" />
+        Condition="NOT UPGRADINGPRODUCTCODE$(PathGuardUnproposed)" />
     <Custom Action="PathGuardClearDowngradeDetected" Sequence="21"
-        Condition="NOT UPGRADINGPRODUCTCODE" />
+        Condition="NOT UPGRADINGPRODUCTCODE$(PathGuardUnproposed)" />
     <FindRelatedProducts Sequence="25" />
     <Custom Action="PathGuardReserve" Sequence="200"
-        Condition="$(PathGuardEligible)" />
+        Condition="$(PathGuardEligible)$(PathGuardUnproposed)" />
     <Custom Action="PathGuardResetBindingSearch" Sequence="300"
-        Condition="$(PathGuardEligible)" />
-    <AppSearch Sequence="400" Condition="$(PathGuardEligible)" />
+        Condition="$(PathGuardEligible)$(PathGuardUnproposed)" />
+    <AppSearch Sequence="400" Condition="$(PathGuardEligible)$(PathGuardUnproposed)" />
     <Custom Action="PathGuardCaptureBinding" Sequence="410"
-        Condition="$(PathGuardEligible)" />
+        Condition="$(PathGuardEligible)$(PathGuardUnproposed)" />
     <Custom Action="PathGuardClearBindingSearch" Sequence="420"
-        Condition="$(PathGuardEligible)" />
+        Condition="$(PathGuardEligible)$(PathGuardUnproposed)" />
+    <?ifdef PathGuardDialogs?>
+      <Custom Action="PathGuardReserveProposed" Sequence="430"
+          Condition="$(PathGuardEligible) AND PATHGUARD_DIALOG_BINDING" />
+      <Custom Action="PathGuardAdoptProposal" Sequence="440"
+          Condition="$(PathGuardEligible) AND PATHGUARD_DIALOG_BINDING" />
+    <?endif?>
     <Custom Action="PathGuardRequireRollback" Sequence="1410"
         Condition="$(PathGuardEligible) AND $(PathGuardAffected) AND RollbackDisabled" />
     <Custom Action="PathGuardRequireBinding" Sequence="1411"

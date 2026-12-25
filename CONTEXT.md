@@ -24,6 +24,7 @@ defines the command arguments, Registry values and process statuses.
 | Invocation | One execution of the installer, spanning multiple helper processes. |
 | Binding | The starting sequence, ProductCode, PackageCode and fresh random nonce captured for an invocation. |
 | Reservation | Exclusive pending invocation. A neutral reservation fixes identity. A sealed reservation also fixes the requested action and any directory and predecessor. |
+| Proposal | Recorded binding without exclusivity. Dialogs capture it, and the execute sequence reserves with it. |
 | Sequence | Counter advanced once at preparation, including when a later rollback succeeds. |
 | Journal | Durable record of the intended change, original values and current phase. |
 | Receipt | The journal record identified by the captured sequence plus one and the matching caller. |

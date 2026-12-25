@@ -33,6 +33,11 @@ pub(crate) enum Command {
         product: u128,
         package: u128,
     },
+    Propose {
+        product: u128,
+        package: u128,
+    },
+    ReserveProposed(Binding),
     Seal {
         binding: Binding,
         declaration: Declaration,
@@ -53,6 +58,10 @@ pub(crate) fn parse(input: impl IntoIterator<Item = Vec<u16>>) -> Result<Command
     match arguments.as_slice() {
         [head] if word(head, "notify") => Ok(Command::Notify),
         [head, product, package] if word(head, "reserve") => Ok(Command::Reserve {
+            product: argument_identity::code(product)?,
+            package: argument_identity::code(package)?,
+        }),
+        [head, product, package] if word(head, "propose") => Ok(Command::Propose {
             product: argument_identity::code(product)?,
             package: argument_identity::code(package)?,
         }),
@@ -108,6 +117,9 @@ fn bound(
     let binding = captured_binding(product, package, captured)?;
     if word(head, "recover-reserved") {
         return Ok(Command::Recover(binding));
+    }
+    if word(head, "reserve-proposed") {
+        return Ok(Command::ReserveProposed(binding));
     }
     Ok(Command::Transaction(Invocation {
         stage: stage(head)?,

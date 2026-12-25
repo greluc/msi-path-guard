@@ -167,6 +167,16 @@ pub(crate) fn compare_replace(
         .map_err(|source| fault(Stage::Commit, source))
 }
 
+pub(crate) fn write_proposal(
+    installer: &InstallerId,
+    binding: &RawValue,
+) -> Result<(), RegistryFault> {
+    let (key, _) = RegKey::predef(enums::HKEY_CURRENT_USER)
+        .create_subkey_with_flags(installer.proposal_key(), RIGHTS)
+        .map_err(|source| fault(Stage::OpenBinding, source))?;
+    replace(&key, BINDING_VALUE, Some(binding), Stage::WriteBinding)
+}
+
 fn read(
     installer: &InstallerId,
     transaction: &Transaction,

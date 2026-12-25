@@ -19,6 +19,8 @@ including empty fields. Command names and modes are case-sensitive.
 | Command and positional fields | Effect |
 | --- | --- |
 | `reserve product package` | Reserve a fresh invocation at the current sequence N. |
+| `propose product package` | Record a fresh binding for sequence N without reserving it. |
+| `reserve-proposed product package binding` | Reserve with a proposed binding if the sequence is still N. |
 | `seal ensure product package binding predecessor folder` | Fix the install, repair or upgrade intent. |
 | `seal remove product package binding` | Fix the intent to release the current owner's entry. |
 | `preflight product package binding` | Check that the matching reservation is sealed, without changing it. |
@@ -53,6 +55,17 @@ It copies `PATHGUARD_BINDING` once into the hidden private `PathGuardCapturedBin
 and clears the search result. UI searches are suppressed. A detected downgrade skips
 reservation. The outgoing MSI skips helper actions during major upgrade removal.
 
+A package that defines `PathGuardDialogs` searches in the UI sequence, because Windows
+Installer skips `FindRelatedProducts` and `AppSearch` in the execute sequence once a UI
+sequence has run. Before costing, the UI sequence runs `propose` and captures the result in
+the hidden public property `PATHGUARD_DIALOG_BINDING`. The execute sequence passes it to
+`reserve-proposed` and then copies it into `PathGuardCapturedBinding`. Without a UI sequence
+the property is empty and the package follows the order above.
+
+A proposal is no authority. It blocks no other invocation, and the next one replaces it, so
+a user can leave the dialogs open or end them at any time. It expires when another invocation
+prepares, and a nonce that has reserved once cannot reserve again.
+
 After `InstallValidate`, a missing binding fails the operation. Component action 3
 seals ensure and action 2 seals removal. Both require rollback support. Other component
 actions cancel the reservation. A second seal fails. Deferred prepare and apply use the
@@ -74,9 +87,10 @@ leave it intact on uninstall.
 | `StateV1` under the state key | `REG_BINARY`, journal format 4 | 16 MiB |
 | `Sequence` under the state key | `REG_SZ`, canonical decimal with one NUL | 42 bytes |
 | `Invocation\Binding` under the state key | `REG_SZ`, up to 154 UTF-16 code units plus one NUL | 310 bytes |
+| `Proposal\Binding` under the state key | `REG_SZ`, as `Invocation\Binding` | 310 bytes |
 
-Each write compares all four values against the observed snapshot in one Registry
-transaction. A conflict, mismatched sequence, orphan binding, incompatible journal or
+The helper writes `Proposal\Binding` on its own and never reads it. Each other write compares
+the first four values against the observed snapshot in one Registry transaction. A conflict, mismatched sequence, orphan binding, incompatible journal or
 unavailable transaction fails the operation. There is no non-transactional fallback.
 The native reader checks the key's largest value before reading and checks the returned
 bytes afterwards. An oversized sibling can therefore block a read.
@@ -149,7 +163,8 @@ helper-process windows are skipped. Existing shells can retain their old environ
 Unit tests exercise the in-memory transitions, codecs and notification logic.
 [The MSI test script](../.github/scripts/test-msi.ps1) builds and validates the packages
 by default. Its `-Smoke` mode checks rollback, installation, repair, major upgrade and
-uninstall on disposable Windows x64 and ARM64 runners. It checks sequence, unexpanded
+uninstall on disposable Windows x64 and ARM64 runners, without dialogs and with the UI
+sequence of a package that has them. It checks sequence, unexpanded
 PATH, Registry type and sample file presence. Test each consuming product separately,
 especially cross-architecture upgrades and interactions with other custom actions.
 

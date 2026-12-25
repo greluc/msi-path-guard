@@ -8,6 +8,7 @@ pub struct InstallerId {
     pub(crate) parent: String,
     state: String,
     binding: String,
+    proposal: String,
 }
 
 impl PartialEq for InstallerId {
@@ -54,11 +55,13 @@ impl InstallerId {
         let parent = format!(r"Software\{id}-Installer");
         let state = format!(r"{parent}\PathOwnership");
         let binding = format!(r"{state}\Invocation");
+        let proposal = format!(r"{state}\Proposal");
         Ok(Self {
             #[cfg(all(windows, feature = "native-fixtures"))]
             parent,
             state,
             binding,
+            proposal,
         })
     }
 
@@ -73,6 +76,12 @@ impl InstallerId {
     pub fn binding_key(&self) -> &str {
         &self.binding
     }
+
+    /// Returns the HKCU subkey for the MSI search for a proposed `Binding` in the 64-bit view.
+    #[must_use]
+    pub fn proposal_key(&self) -> &str {
+        &self.proposal
+    }
 }
 
 #[cfg(test)]
@@ -86,6 +95,10 @@ mod tests {
         assert_eq!(
             first.binding_key(),
             r"Software\P4KX-Installer\PathOwnership\Invocation"
+        );
+        assert_eq!(
+            first.proposal_key(),
+            r"Software\P4KX-Installer\PathOwnership\Proposal"
         );
         let second = InstallerId::try_new("ExampleTools")?;
         assert_eq!(

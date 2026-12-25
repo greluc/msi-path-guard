@@ -7,6 +7,7 @@ use crate::InstallerId;
 use crate::installer::binding::Binding;
 use crate::installer::fault::Fault;
 use crate::installer::journal_codec;
+use crate::installer::proposal::ProposalStore;
 use crate::installer::raw_path::{RawPath, StringKind};
 use crate::installer::registry_store;
 use crate::installer::registry_store::{RawValue, RegistryFault, RegistrySnapshot};
@@ -73,10 +74,7 @@ impl Store for Registry<'_> {
         let binding = replacement
             .reservation
             .as_ref()
-            .map(|reservation| RawValue {
-                kind: enums::REG_SZ,
-                bytes: reservation.binding().registry_bytes(),
-            });
+            .map(|reservation| binding_value(reservation.binding()));
         let sequence = RawValue {
             kind: enums::REG_SZ,
             bytes: sequence::encode(replacement.sequence),
@@ -99,6 +97,20 @@ impl Store for Registry<'_> {
         };
         registry_store::compare_replace(self.installer, &expected.revision, &next)?;
         Ok(())
+    }
+}
+
+impl ProposalStore for Registry<'_> {
+    fn record_proposal(&mut self, binding: Binding) -> Result<(), AdapterFault> {
+        registry_store::write_proposal(self.installer, &binding_value(binding))?;
+        Ok(())
+    }
+}
+
+fn binding_value(binding: Binding) -> RawValue {
+    RawValue {
+        kind: enums::REG_SZ,
+        bytes: binding.registry_bytes(),
     }
 }
 

@@ -40,6 +40,8 @@ pub(crate) mod notification;
 #[cfg(any(windows, test))]
 mod path_edit;
 #[cfg(any(windows, test))]
+mod proposal;
+#[cfg(any(windows, test))]
 mod raw_path;
 #[cfg(any(windows, test))]
 mod reservation;
