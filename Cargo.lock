@@ -102,7 +102,7 @@ checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "msi-path-guard"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "getrandom",
  "windows-sys",
@@ -111,7 +111,7 @@ dependencies = [
 
 [[package]]
 name = "path-helper"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "msi-path-guard",
 ]
@@ -275,7 +275,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "sha2",
  "toml",

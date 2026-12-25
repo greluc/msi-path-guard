@@ -35,7 +35,7 @@ Consumers should generate notices for the versions in their own lockfile.
 
 ## MIT License
 
-- `msi-path-guard` 0.1.0
+- `msi-path-guard` 0.2.0
 
 ```text
 # MIT License
@@ -158,7 +158,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## MIT License
 
-- `msi-path-guard` 0.1.0
+- `msi-path-guard` 0.2.0
 
 ```text
 MIT License

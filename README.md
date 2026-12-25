@@ -7,16 +7,16 @@ upgrade, rollback and uninstall use the same transaction protocol.
 ## Integrate a Rust project
 
 Add a binary target to your workspace. Pin the library in its Cargo.toml and commit
-Cargo.lock. Use the [matching release](https://github.com/greluc/msi-path-guard/releases/tag/v0.1.0)
+Cargo.lock. Use the [matching release](https://github.com/greluc/msi-path-guard/releases/tag/v0.2.0)
 for the WiX files. The repository uses SHA-256 Git objects. Cargo 1.100.1 can consume the
 published package directly.
 
 ```toml
 [dependencies]
-msi-path-guard = "=0.1.0"
+msi-path-guard = "=0.2.0"
 ```
 
-Use [the example binary](https://github.com/greluc/msi-path-guard/blob/v0.1.0/examples/path-helper.rs) as your entry point.
+Use [the example binary](https://github.com/greluc/msi-path-guard/blob/v0.2.0/examples/path-helper.rs) as your entry point.
 
 ```rust
 #![cfg_attr(windows, windows_subsystem = "windows")]
@@ -52,7 +52,7 @@ try {
 ./.github/scripts/test-msi.ps1 -Helper "target/$target/release/path-helper.exe" -Directory "$env:TEMP/path-guard-example"
 ```
 
-This builds the sample MSI in a new directory. Follow the [WiX instructions](https://github.com/greluc/msi-path-guard/blob/v0.1.0/wix/README.md)
+This builds the sample MSI in a new directory. Follow the [WiX instructions](https://github.com/greluc/msi-path-guard/blob/v0.2.0/wix/README.md)
 to embed your own executable and stamp the real PackageCode before signing. Use the WiX
 files from the same release as the Rust dependency. The helper runs from the MSI Binary
 table, even when the application files have already been removed.
@@ -80,17 +80,17 @@ table, even when the application files have already been removed.
 
 ## Development
 
-Start with the [contribution guide](https://github.com/greluc/msi-path-guard/blob/v0.1.0/CONTRIBUTING.md#verification) for the pinned Rust
+Start with the [contribution guide](https://github.com/greluc/msi-path-guard/blob/v0.2.0/CONTRIBUTING.md#verification) for the pinned Rust
 toolchain, lints, tests and `cargo xtask`. Rust tests use in-memory state. The Windows CI
 jobs also exercise an example MSI on fresh x64 and ARM64 runners. The only direct
 Windows FFI in the crate is the bounded environment notification. The installer module
 forbids unsafe code.
 
-See the [protocol](https://github.com/greluc/msi-path-guard/blob/v0.1.0/docs/msi-protocol.md) for action ordering and exit codes,
-the [changelog](https://github.com/greluc/msi-path-guard/blob/v0.1.0/CHANGELOG.md) for version history and the [release guide](https://github.com/greluc/msi-path-guard/blob/v0.1.0/docs/releasing.md)
-for package verification. Report vulnerabilities [privately](https://github.com/greluc/msi-path-guard/blob/v0.1.0/.github/SECURITY.md).
+See the [protocol](https://github.com/greluc/msi-path-guard/blob/v0.2.0/docs/msi-protocol.md) for action ordering and exit codes,
+the [changelog](https://github.com/greluc/msi-path-guard/blob/v0.2.0/CHANGELOG.md) for version history and the [release guide](https://github.com/greluc/msi-path-guard/blob/v0.2.0/docs/releasing.md)
+for package verification. Report vulnerabilities [privately](https://github.com/greluc/msi-path-guard/blob/v0.2.0/.github/SECURITY.md).
 
 ## Licence
 
 Derived from the P4KX contributors' transactional MSI helper. Distributed under
-[MIT](https://github.com/greluc/msi-path-guard/blob/v0.1.0/LICENSE-MIT) or [Apache-2.0](https://github.com/greluc/msi-path-guard/blob/v0.1.0/LICENSE-APACHE) at your option.
+[MIT](https://github.com/greluc/msi-path-guard/blob/v0.2.0/LICENSE-MIT) or [Apache-2.0](https://github.com/greluc/msi-path-guard/blob/v0.2.0/LICENSE-APACHE) at your option.
