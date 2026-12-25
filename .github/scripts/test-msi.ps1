@@ -82,7 +82,7 @@ function Invoke-ExampleMsi {
         $limit = [timespan]::FromMinutes(5)
         if (!$process.WaitForExit($limit)) {
             $process.Kill($true)
-            throw "MSI $Step did not end within $limit."
+            throw "MSI $Step with $Interface did not end within $limit."
         }
         if ($Rollback) {
             $installFailure = 1603
@@ -91,13 +91,13 @@ function Invoke-ExampleMsi {
                 throw "Expected a deliberate post-execution failure, got MSI status $($process.ExitCode)."
             }
         }
-        elseif ($process.ExitCode -ne 0) { throw "MSI $Step failed with status $($process.ExitCode)." }
+        elseif ($process.ExitCode -ne 0) { throw "MSI $Step with $Interface failed with status $($process.ExitCode)." }
     }
     finally { $process.Dispose() }
 }
 
 function Test-ExampleLifecycle {
-    param([string]$Package, [string]$Upgrade, [int]$Sequence, [string]$Interface)
+    param([string]$Package, [string]$Upgrade, [int]$Sequence, [string]$Interface, [string]$Silent)
     $folder = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Path Guard Example'
     $file = Join-Path $folder 'example.md'
     $entry = "$folder\"
@@ -115,7 +115,8 @@ function Test-ExampleLifecycle {
 
     $registered = $null
     try {
-        Invoke-ExampleMsi $Package rollback /i $Interface -Rollback
+        # Reduced UI shows an error box, which nobody answers here.
+        Invoke-ExampleMsi $Package rollback /i $Silent -Rollback
         Assert-ExampleState ($Sequence + 1) $original $file $false
         Invoke-ExampleMsi $Package install /i $Interface
         $registered = $Package
@@ -190,7 +191,7 @@ if ($Smoke) {
     # Reduced UI runs the UI sequence without waiting for an answer to a wizard dialog.
     $reduced = '/qr'
     $steps = 5
-    Test-ExampleLifecycle $package $upgrade 0 $silent
-    Test-ExampleLifecycle $dialogPackage $dialogUpgrade $steps $reduced
-    Test-ExampleLifecycle $dialogPackage $dialogUpgrade ($steps * 2) $silent
+    Test-ExampleLifecycle $package $upgrade 0 $silent $silent
+    Test-ExampleLifecycle $dialogPackage $dialogUpgrade $steps $reduced $silent
+    Test-ExampleLifecycle $dialogPackage $dialogUpgrade ($steps * 2) $silent $silent
 }
