@@ -78,6 +78,8 @@ jobs:
           $tools = Join-Path $env:RUNNER_TEMP 'tools'
           dotnet tool install wix --version 7.0.1 --tool-path $tools
           if ($LASTEXITCODE) { throw 'WiX installation failed.' }
+          & (Join-Path $tools 'wix.exe') extension add --global WixToolset.UI.wixext/7.0.1 -acceptEula wix7
+          if ($LASTEXITCODE) { throw 'WiX extension installation failed.' }
           .github/scripts/test-msi.ps1 -Wix (Join-Path $tools 'wix.exe') `
             -Helper "target/$env:TARGET/release/path-helper.exe" `
             -Directory (Join-Path $env:RUNNER_TEMP 'msi-check') -Smoke

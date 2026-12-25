@@ -30,16 +30,34 @@ Keep rollback enabled. Only the environment notifications can fail without abort
 the transaction. Reserve `HKCU\Software\<id>-Installer\PathOwnership` in the 64-bit
 Registry view for the helper, including after uninstall.
 
+## Packages with dialogs
+
+The include suppresses the UI searches by default, so a package that runs a UI sequence fails
+at `PathGuardRequireBinding`. Define `PathGuardDialogs` before the include if the package has
+dialogs, for example from WixToolset.UI.wixext.
+
+```xml
+<?define PathGuardInstallerId = "ExampleTools"?>
+<?define PathGuardDialogs = "yes"?>
+<?include path-guard.wxi?>
+```
+
+FindRelatedProducts and AppSearch then also run in the UI sequence, at 25 and 400. A search
+result that the execute sequence needs has to be a secure public property. The same package
+still installs silently. This needs a helper that knows `propose` and `reserve-proposed`.
+Leave the definition out of packages without dialogs, whose MSI tables stay as they are.
+
 ## Build the example
 
-From the repository root in PowerShell 7 with WiX 7 on PATH, point `$helper` at the
-compiled `path-helper.exe` and `$output` at a new temporary directory.
+From the repository root in PowerShell 7 with WiX 7 on PATH and its extension
+WixToolset.UI.wixext installed, point `$helper` at the compiled `path-helper.exe` and
+`$output` at a new temporary directory.
 
 ```powershell
 ./.github/scripts/test-msi.ps1 -Helper $helper -Directory $output
 ```
 
-The script builds and validates [example.wxs](example.wxs) without installing it. Its
-`ExampleRollback` action is a test hook. Keep it out of production packages. The
-optional `-Smoke` switch exercises rollback, install, repair, major upgrade and uninstall on an
+The script builds and validates [example.wxs](example.wxs) with and without dialogs. It
+installs nothing. Its `ExampleRollback` action is a test hook. Keep it out of production
+packages. The optional `-Smoke` switch exercises rollback, install, repair, major upgrade and uninstall on an
 acknowledged disposable GitHub-hosted Windows runner.

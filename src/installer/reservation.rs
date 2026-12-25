@@ -7,7 +7,7 @@ use crate::installer::declaration::Declaration;
 use crate::installer::fault::Fault;
 use crate::installer::invocation_nonce::InvocationNonce;
 use crate::installer::reservation_identity::Identity;
-use crate::installer::state::{Phase, Snapshot, Store};
+use crate::installer::state::{Observed, Phase, Snapshot, Store};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Reservation {
@@ -62,28 +62,44 @@ impl Reservation {
 
 pub(crate) fn create<S: Store>(store: &mut S, identity: Identity) -> Result<Binding, S::Error> {
     let observed = store.load()?;
-    let before = &observed.state;
-    validate(before)?;
-    if before.reservation.is_some() {
-        return Err(Fault::PendingReservation.into());
+    create_at(store, &observed, identity)
+}
+
+pub(crate) fn create_at<S: Store>(
+    store: &mut S,
+    observed: &Observed<S::Revision>,
+    identity: Identity,
+) -> Result<Binding, S::Error> {
+    let binding = available(&observed.state, identity)?;
+    let mut after = observed.state.clone();
+    after.reservation = Some(Reservation {
+        base_sequence: binding.sequence,
+        plan: Plan::Neutral(identity),
+    });
+    after.cancelled_binding = None;
+    store.compare_replace(observed, after)?;
+    Ok(binding)
+}
+
+/// Returns the binding that `identity` would reserve, or why it cannot reserve now.
+pub(crate) fn available(snapshot: &Snapshot, identity: Identity) -> Result<Binding, Fault> {
+    validate(snapshot)?;
+    if snapshot.reservation.is_some() {
+        return Err(Fault::PendingReservation);
     }
-    terminal(before)?;
+    terminal(snapshot)?;
     identity.validate()?;
-    fresh(before, identity.nonce)?;
-    before
+    fresh(snapshot, identity.nonce)?;
+    snapshot
         .sequence
         .checked_add(1)
         .ok_or(Fault::SequenceExhausted)?;
-    let reservation = Reservation {
-        base_sequence: before.sequence,
-        plan: Plan::Neutral(identity),
-    };
-    let binding = reservation.binding();
-    let mut after = before.clone();
-    after.reservation = Some(reservation);
-    after.cancelled_binding = None;
-    store.compare_replace(&observed, after)?;
-    Ok(binding)
+    Ok(Binding {
+        sequence: snapshot.sequence,
+        product: identity.product,
+        package: identity.package,
+        nonce: identity.nonce,
+    })
 }
 
 pub(crate) fn seal<S: Store>(

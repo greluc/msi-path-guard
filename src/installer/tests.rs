@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // SPDX-FileCopyrightText: 2026 the P4KX contributors
 
+use crate::installer::binding::Binding;
 use crate::installer::caller::Caller;
 use crate::installer::fault::Fault;
 use crate::installer::lease::Lease;
+use crate::installer::proposal::ProposalStore;
 use crate::installer::raw_path::{RawPath, StringKind};
 use crate::installer::state::{Observed, Phase, Request, Snapshot, Store};
 use crate::installer::transaction;
@@ -17,6 +19,14 @@ const UPGRADED_ENTRY: &str = r"C:\P4KX Renamed\private-lease-456";
 struct Memory {
     state: Snapshot,
     interleave: Option<RawPath>,
+    proposal: Option<Binding>,
+}
+
+impl ProposalStore for Memory {
+    fn record_proposal(&mut self, binding: Binding) -> Result<(), Fault> {
+        self.proposal = Some(binding);
+        Ok(())
+    }
 }
 
 impl Store for Memory {
@@ -69,6 +79,7 @@ fn memory(original: RawPath) -> Memory {
             sequence: 0,
         },
         interleave: None,
+        proposal: None,
     }
 }
 
@@ -188,5 +199,7 @@ mod bootstrap;
 #[path = "cancellation_tests.rs"]
 mod cancellation;
 
+#[path = "proposal_tests.rs"]
+mod proposal;
 #[path = "sealing_tests.rs"]
 mod sealing;

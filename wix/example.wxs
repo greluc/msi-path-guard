@@ -1,13 +1,18 @@
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package Name="Path Guard Example" Manufacturer="ExampleTools" Language="1033"
       Version="$(ExampleVersion)" UpgradeCode="10EA8CAB-914F-404D-89C4-8FF1983606A7" Scope="perUser">
     <MajorUpgrade Schedule="afterInstallInitialize"
         DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
     <MediaTemplate EmbedCab="yes" />
-    <Property Id="LIMITUI" Value="1" />
-    <Property Id="ARPNOMODIFY" Value="1" />
 
     <?define PathGuardInstallerId = "ExampleTools"?>
+    <?ifdef ExampleDialogs?>
+      <?define PathGuardDialogs = "yes"?>
+      <ui:WixUI Id="WixUI_Minimal" />
+    <?else?>
+      <Property Id="LIMITUI" Value="1" />
+      <Property Id="ARPNOMODIFY" Value="1" />
+    <?endif?>
     <?include path-guard.wxi?>
 
     <StandardDirectory Id="LocalAppDataFolder">

@@ -7,9 +7,9 @@ use crate::installer::arguments::Command;
 use crate::installer::bound_phase;
 use crate::installer::invocation_nonce::{InvocationNonce, NonceError};
 use crate::installer::notification::{Failure, Report, Stop};
+use crate::installer::proposal::{self, ProposalStore};
 use crate::installer::reservation;
 use crate::installer::reservation_identity::Identity;
-use crate::installer::state::Store;
 
 #[derive(Debug)]
 pub(crate) enum DriverError<StoreError> {
@@ -49,7 +49,7 @@ impl<StoreError: std::error::Error + 'static> std::error::Error for DriverError<
     }
 }
 
-pub(crate) fn execute<S: Store>(
+pub(crate) fn execute<S: ProposalStore>(
     store: &mut S,
     command: Command,
     mut nonce: impl FnMut() -> Result<InvocationNonce, NonceError>,
@@ -72,6 +72,17 @@ pub(crate) fn execute<S: Store>(
                 nonce: nonce().map_err(DriverError::Random)?,
             };
             reservation::create(store, identity).map_err(DriverError::Store)?;
+        }
+        Command::Propose { product, package } => {
+            let identity = Identity {
+                product,
+                package,
+                nonce: nonce().map_err(DriverError::Random)?,
+            };
+            proposal::propose(store, identity).map_err(DriverError::Store)?;
+        }
+        Command::ReserveProposed(binding) => {
+            proposal::reserve(store, binding).map_err(DriverError::Store)?;
         }
         Command::Seal {
             binding,

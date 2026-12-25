@@ -193,6 +193,7 @@ fn bound_callbacks_reject_another_packages_identity_and_missing_transport() -> R
         "rollback",
         "cancel-reserved",
         "recover-reserved",
+        "reserve-proposed",
     ] {
         assert!(
             arguments::parse(words(&[head, PRODUCT, PACKAGE, &binding])).is_ok(),
@@ -221,6 +222,14 @@ fn early_reserve_accepts_identity_only_and_rejects_the_unsealed_legacy_goal_abi(
             package: 2
         },
         "early reservation has no costing-dependent input"
+    );
+    assert_eq!(
+        arguments::parse(words(&["propose", PRODUCT, PACKAGE]))?,
+        Command::Propose {
+            product: 1,
+            package: 2
+        },
+        "a proposal carries the same identity as a reservation"
     );
     for values in [
         words(&["reserve", "remove", PRODUCT, PACKAGE]),
